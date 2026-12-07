@@ -18,6 +18,20 @@ use App\Http\Controllers\ClientReviewController;
 use App\Http\Controllers\EmployeeController;
 
 
+// Serve uploaded files from storage/app/public even when the `public/storage`
+// symlink is missing (common on Windows/XAMPP). If the symlink exists the web
+// server serves the file directly and this route is never hit.
+Route::get('/storage/{path}', function (string $path) {
+    $base = realpath(storage_path('app/public'));
+    $file = realpath($base . DIRECTORY_SEPARATOR . $path);
+
+    if (! $base || ! $file || ! str_starts_with($file, $base) || ! is_file($file)) {
+        abort(404);
+    }
+
+    return response()->file($file, ['Cache-Control' => 'public, max-age=31536000']);
+})->where('path', '.*');
+
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
