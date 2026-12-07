@@ -6,6 +6,10 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use App\Models\Category;
+use App\Models\User;
+use App\Support\ApiCache;
+use App\Http\Middleware\ApiHttpCache;
+use Illuminate\Support\Facades\Event;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,7 +27,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // ✅ api.php manually load করা হলো
-        Route::middleware('api')
+        // Any admin change (create/update/delete) => API cache refreshes instantly
+        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], function (string $event) {
+            if (! str_contains($event, User::class)) {
+                ApiCache::bump();
+            }
+        });
+
+        Route::middleware(['api', ApiHttpCache::class])
             ->prefix('api')
             ->group(base_path('routes/api.php'));
 
